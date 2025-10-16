@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poultry Farm Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* Previous CSS styles remain the same */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.5;
+        }
+
+        .sidebar-active {
+            background-color: #2563eb;
+            color: white;
+        }
+
+        .nav-link {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .nav-link:hover {
+            transform: translateX(4px);
+        }
+
+        @keyframes slide-in {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out;
+        }
+
+        .text-right-numeric {
+            text-align: right;
+        }
+
+        .partition-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .partition-card {
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .fifo-batch {
+            background: #f9fafb;
+            border-left: 4px solid #3b82f6;
+            margin: 0.25rem 0;
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+        }
+
+        .submenu.open {
+            max-height: 500px;
+        }
+
+        .death-record {
+            background-color: #fef2f2;
+            border-left: 4px solid #ef4444;
+        }
+
+        .mortality-summary {
+            background-color: #f0f9ff;
+            border-left: 4px solid #0ea5e9;
+        }
+
+        .auto-death {
+            background-color: #fff7ed;
+            border-left: 4px solid #f97316;
+        }
+
+        .card-element {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .card-element:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(-4px);
+        }
+
+        .modal-content {
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+        }
+
+        .modal-backdrop.hidden .modal-content {
+            transform: scale(0.95);
+            opacity: 0;
+        }
+
+        .tab-content {
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        .modal-backdrop {
+            transition: opacity 0.3s ease-out, backdrop-filter 0.3s ease-out;
+        }
+
+        .modal-backdrop.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* New styles for export buttons */
+        .export-btn {
+            background-color: #10b981;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .export-btn:hover {
+            background-color: #059669;
+        }
+        
+        .export-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 1rem;
+        }
+
+        /* PDF Export specific styles */
+        .pdf-export-btn {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-left: 0.5rem;
+        }
+        
+        .pdf-export-btn:hover {
+            background-color: #dc2626;
+        }
+
+        .report-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        
+        /* New styles for inventory tracking */
+        .inventory-warning {
+            background-color: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .inventory-error {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .inventory-success {
+            background-color: #d1fae5;
+            border-left: 4px solid #10b981;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .available-eggs {
+            font-weight: 600;
+            color: #059669;
+        }
+        
+        /* New styles for tray input */
+        .tray-input-container {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        .tray-input {
+            flex: 1;
+        }
+        
+        .tray-info {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+    <!-- Authentication Screen -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-green-50">
+        <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
+            <div class="text-center mb-8">
+                <svg class="w-16 h-16 mx-auto mb-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3V7a6 6 0 0112 0v14zm0 0h6v-14a6 6 0 00-6-6V21z"></path>
+                </svg>
+                <h1 class="text-3xl font-bold text-gray-800">Poultry Farm Manager</h1>
+                <p class="text-gray-600 mt-2">Manage your farm efficiently</p>
+            </div>
+            
+            <div id="auth-tabs" class="flex mb-6 border-b">
+                <button id="signin-tab" class="flex-1 py-2 px-4 font-medium text-blue-600 border-b-2 border-blue-600">Sign In</button>
+                <button id="signup-tab" class="flex-1 py-2 px-4 font-medium text-gray-500 hover:text-gray-700">Sign Up</button>
+            </div>
+            
+            <form id="auth-form">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" id="auth-email" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="auth-password" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <button type="submit" id="auth-submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition">
+                    Sign In
+                </button>
+                
+                <div id="auth-error" class="mt-4 p-3 bg-red-50 text-red-600 rounded-lg hidden text-sm"></div>
+                <div id="auth-success" class="mt-4 p-3 bg-green-50 text-green-600 rounded-lg hidden text-sm"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app" class="hidden">
+        <div class="flex h-screen bg-gray-200">
+            <aside id="sidebar" class="fixed inset-y-0 left-0 bg-gray-900/80 backdrop-blur-lg text-gray-100 w-64 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out z-30 border-r border-white/10">
+                <div class="px-4 py-6">
+                    <h2 class="text-2xl font-bold text-white flex items-center">
+                        <svg class="w-8 h-8 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3V7a6 6 0 0112 0v14zm0 0h6v-14a6 6 0 00-6-6V21z"></path></svg>
+                        Poultry Farm
+                    </h2>
+                    <nav class="mt-10">
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl sidebar-active" data-tab="dashboard">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            Dashboard
+                        </a>
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl hover:bg-white/10" data-tab="chickens">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3V7a6 6 0 0112 0v14zm0 0h6v-14a6 6 0 00-6-6V21z"></path></svg>
+                            Chickens
+                        </a>
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl hover:bg-white/10" data-tab="egg-collection">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                            Egg Collection
+                        </a>
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl hover:bg-white/10" data-tab="stock">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                            Stock
+                        </a>
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl hover:bg-white/10" data-tab="sales">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01M12 6v-1m0-1v-1m0 12v1m0 1v1m0 1v1m0 1v1M4.93 4.93l.707.707m12.728 12.728l.707.707M1 12h1m21 0h1m-7.07-7.07l-.707-.707M7.636 7.636l-.707-.707"></path></svg>
+                            Sales
+                        </a>
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl hover:bg-white/10" data-tab="costs">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                            Costs
+                        </a>
+                        <a href="#" class="nav-link flex items-center mt-4 py-2 px-6 rounded-xl hover:bg-white/10" data-tab="vaccinations">
+                            <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Vaccinations
+                        </a>
+                        <div class="mt-4">
+                            <button id="reports-toggle" class="nav-link w-full flex items-center justify-between py-2 px-6 rounded-xl hover:bg-white/10">
+                                <div class="flex items-center">
+                                    <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2a4 4 0 00-4-4H3V9h2a4 4 0 004-4V3l4 4-4 4zM15 7h2a4 4 0 014 4v2h-2a4 4 0 01-4-4V7z"></path></svg>
+                                    Reports
+                                </div>
+                                <svg id="reports-arrow" class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <div id="reports-submenu" class="submenu pl-8">
+                                <a href="#" class="report-link flex items-center mt-2 py-2 px-4 rounded-xl hover:bg-white/10" data-report="egg_production">Egg Production Report</a>
+                                <a href="#" class="report-link flex items-center mt-2 py-2 px-4 rounded-xl hover:bg-white/10" data-report="stock">Stock Report</a>
+                                <a href="#" class="report-link flex items-center mt-2 py-2 px-4 rounded-xl hover:bg-white/10" data-report="costs">Cost Report</a>
+                                <a href="#" class="report-link flex items-center mt-2 py-2 px-4 rounded-xl hover:bg-white/10" data-report="vaccinations">Vaccination Report</a>
+                                <a href="#" class="report-link flex items-center mt-2 py-2 px-4 rounded-xl hover:bg-white/10" data-report="profit_loss">Profit & Loss</a>
+                            </div>
+                        </div>
+                    </nav>
+                </div>
+            </aside>
+
+            <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden md:hidden"></div>
+
+            <div class="flex-1 flex flex-col overflow-hidden">
+                <header class="sticky top-0 bg-white/80 backdrop-blur-lg p-4 flex justify-between items-center z-20 border-b border-gray-200/50">
+                    <button id="sidebar-toggle" class="text-gray-500 focus:outline-none md:hidden">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <h1 class="text-2xl font-bold text-gray-700 hidden md:block">Poultry Farm Management System</h1>
+                    <div class="flex items-center space-x-4">
+                        <span id="user-email" class="text-sm text-gray-600">user@example.com</span>
+                        <button id="signout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">Sign Out</button>
+                    </div>
+                </header>
+
+                <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-6">
+                    <!-- Dashboard Tab -->
+                    <div id="dashboard" class="tab-content">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-dashboard">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Dashboard Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                            <div class="card-element bg-white p-6 rounded-2xl shadow-lg">
+                                <h3 class="text-gray-500 font-semibold">Total Eggs Collected</h3>
+                                <p id="total-eggs" class="text-3xl font-bold text-green-500 mt-2">0</p>
+                            </div>
+                            <div class="card-element bg-white p-6 rounded-2xl shadow-lg">
+                                <h3 class="text-gray-500 font-semibold">Total Chickens</h3>
+                                <p id="total-chickens" class="text-3xl font-bold text-blue-500 mt-2">0</p>
+                            </div>
+                            <div class="card-element bg-white p-6 rounded-2xl shadow-lg">
+                                <h3 class="text-gray-500 font-semibold">Running Costs</h3>
+                                <p id="running-costs" class="text-3xl font-bold text-red-500 mt-2">0 TZS</p>
+                            </div>
+                            <div class="card-element bg-white p-6 rounded-2xl shadow-lg">
+                                <h3 class="text-gray-500 font-semibold">Total Revenue</h3>
+                                <p id="total-revenue" class="text-3xl font-bold text-green-500 mt-2">0 TZS</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h3 class="text-lg font-semibold mb-4">Egg Production (Last 7 Days)</h3>
+                                <div class="chart-container">
+                                    <canvas id="eggChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h3 class="text-lg font-semibold mb-4">Financial Overview</h3>
+                                <div class="chart-container">
+                                    <canvas id="financeChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chickens Tab -->
+                    <div id="chickens" class="tab-content hidden">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-chickens">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Chicken Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Partition Management</h2>
+                                <div id="partition-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+                                <button id="save-chickens-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700">Save Chicken Counts</button>
+                                
+                                <div class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                                    <h3 class="text-lg font-semibold text-green-800 mb-3">Weekly Count Summary</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700">Count Date</label>
+                                            <input type="date" id="auto-count-date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700">Total Chickens</label>
+                                            <input type="number" id="auto-total-count" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" readonly>
+                                        </div>
+                                    </div>
+                                    <button id="save-auto-count" class="w-full mt-4 bg-green-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-green-700">Save Weekly Count</button>
+                                </div>
+                                
+                                <div class="mt-6">
+                                    <h3 class="text-lg font-semibold mb-4">Chicken Count Trend</h3>
+                                    <div class="chart-container">
+                                        <canvas id="chickenCountChart"></canvas>
+                                    </div>
+                                </div>
+
+                                <div class="mt-6">
+                                    <h3 class="text-lg font-semibold mb-4">Recent Weekly Counts</h3>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left">
+                                            <thead><tr class="bg-gray-50 border-b"><th class="p-3">Date</th><th class="p-3">Total</th><th class="p-3">Change</th><th class="p-3">Actions</th></tr></thead>
+                                            <tbody id="weekly-counts-table"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                                    <h3 class="text-lg font-semibold text-green-800 mb-3">Current Summary</h3>
+                                    <div id="partition-summary" class="space-y-2"></div>
+                                </div>
+                                
+                                <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <h3 class="text-lg font-semibold text-blue-800 mb-3">Mortality Summary</h3>
+                                    <div class="space-y-2">
+                                        <div class="flex justify-between"><span>Total Deaths:</span><span id="total-deaths" class="font-bold">0</span></div>
+                                        <div class="flex justify-between"><span>Current Population:</span><span id="current-population" class="font-bold">0</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Egg Collection Tab -->
+                    <div id="egg-collection" class="tab-content hidden">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-eggs">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Egg Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Egg Collection List</h2>
+                                <div class="mb-6">
+                                    <h3 class="text-lg font-semibold mb-4">Daily Collection Trend (Last 14 Days)</h3>
+                                    <div class="chart-container">
+                                        <canvas id="dailyEggCollectionChart"></canvas>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead><tr class="bg-gray-50 border-b"><th class="p-3">Date</th><th class="p-3">Row</th><th class="p-3">Orientation</th><th class="p-3">Partition</th><th class="p-3">Eggs</th><th class="p-3">Trays</th><th class="p-3">Actions</th></tr></thead>
+                                        <tbody id="egg-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Add Egg Collection</h2>
+                                <form id="egg-form">
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Date</label><input type="date" id="egg-date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Row</label><select id="egg-row" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Orientation</label><select id="egg-orientation" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required><option value="left">Left</option><option value="right">Right</option></select></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Partition</label><select id="egg-partition" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+                                    
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Collection Method</label>
+                                        <div class="mt-2 space-y-2">
+                                            <div class="flex items-center">
+                                                <input type="radio" id="collection-method-trays" name="collection-method" value="trays" class="mr-2" checked>
+                                                <label for="collection-method-trays">By Trays (30 eggs per tray)</label>
+                                            </div>
+                                            <div class="flex items-center">
+                                                <input type="radio" id="collection-method-individual" name="collection-method" value="individual" class="mr-2">
+                                                <label for="collection-method-individual">Individual Eggs</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-4" id="tray-input-container">
+                                        <label class="block text-sm font-medium text-gray-700">Number of Trays</label>
+                                        <div class="tray-input-container">
+                                            <input type="number" id="egg-trays" min="0" class="tray-input mt-1 block w-full rounded-xl border-gray-300 shadow-sm" value="0">
+                                            <span class="text-gray-500 mt-1">trays</span>
+                                        </div>
+                                        <p class="tray-info">Total eggs: <span id="tray-total-eggs">0</span></p>
+                                    </div>
+                                    
+                                    <div class="mb-4 hidden" id="individual-input-container">
+                                        <label class="block text-sm font-medium text-gray-700">Individual Eggs</label>
+                                        <input type="number" id="egg-quantity" min="0" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" value="0">
+                                    </div>
+                                    
+                                    <div class="mb-4 p-3 bg-blue-50 rounded-lg">
+                                        <p class="text-sm text-blue-700"><strong>Total Eggs to be recorded:</strong> <span id="total-eggs-display">0</span></p>
+                                    </div>
+                                    
+                                    <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-green-700">Add Collection</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stock Tab -->
+                    <div id="stock" class="tab-content hidden">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-stock">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Stock Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Stock List (FIFO)</h2>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead><tr class="bg-gray-50 border-b"><th class="p-3">Item</th><th class="p-3">Batch</th><th class="p-3">Quantity</th><th class="p-3">Unit Cost</th><th class="p-3">Total</th><th class="p-3">Date</th><th class="p-3">Actions</th></tr></thead>
+                                        <tbody id="stock-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Add Stock</h2>
+                                <form id="stock-form">
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Item</label><input type="text" id="stock-item" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Quantity</label><input type="number" id="stock-quantity" min="1" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Unit Cost (TZS)</label><input type="number" id="stock-unit-cost" min="0" step="0.01" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Date</label><input type="date" id="stock-date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700">Add Stock</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sales Tab -->
+                    <div id="sales" class="tab-content hidden">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-sales">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Sales Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Sales List</h2>
+                                <div id="inventory-status" class="mb-4"></div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead><tr class="bg-gray-50 border-b"><th class="p-3">Date</th><th class="p-3">Item</th><th class="p-3">Quantity</th><th class="p-3">Unit Price</th><th class="p-3">Total</th><th class="p-3">Actions</th></tr></thead>
+                                        <tbody id="sales-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Add Sale</h2>
+                                <form id="sales-form">
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Date</label>
+                                        <input type="date" id="sale-date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Item</label>
+                                        <select id="sale-item" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required>
+                                            <option value="eggs">Eggs</option>
+                                            <option value="chickens">Chickens</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Quantity</label>
+                                        <input type="number" id="sale-quantity" min="1" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-medium text-gray-700">Unit Price (TZS)</label>
+                                        <input type="number" id="sale-unit-price" min="0" step="0.01" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required>
+                                    </div>
+                                    <div id="available-eggs-info" class="mb-4 hidden">
+                                        <div class="inventory-success">
+                                            <p>Available Eggs: <span id="available-eggs-count" class="available-eggs">0</span></p>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-green-700">Add Sale</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Costs Tab -->
+                    <div id="costs" class="tab-content hidden">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-costs">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Costs Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Cost List</h2>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead><tr class="bg-gray-50 border-b"><th class="p-3">Category</th><th class="p-3">Description</th><th class="p-3">Amount</th><th class="p-3">Type</th><th class="p-3">Date</th><th class="p-3">Actions</th></tr></thead>
+                                        <tbody id="costs-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Add Cost</h2>
+                                <form id="costs-form">
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Category</label><select id="cost-category" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required><option value="feed">Feed</option><option value="labor">Labor</option><option value="maintenance">Maintenance</option><option value="equipment">Equipment</option><option value="other">Other</option></select></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Description</label><input type="text" id="cost-description" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm"></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Amount (TZS)</label><input type="number" id="cost-amount" min="0" step="0.01" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Type</label><select id="cost-type" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required><option value="running">Running Cost</option><option value="capital">Capital Cost</option></select></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Date</label><input type="date" id="cost-date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <button type="submit" class="w-full bg-red-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-red-700">Add Cost</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vaccinations Tab -->
+                    <div id="vaccinations" class="tab-content hidden">
+                        <div class="export-section">
+                            <button class="export-btn" id="export-vaccinations">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Export Vaccinations Data
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Vaccination List</h2>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead><tr class="bg-gray-50 border-b"><th class="p-3">Vaccine Type</th><th class="p-3">Date</th><th class="p-3">Batch/Flock</th><th class="p-3">Dosage</th><th class="p-3">Method</th><th class="p-3">Actions</th></tr></thead>
+                                        <tbody id="vaccinations-table"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                                <h2 class="text-xl font-bold mb-4">Add Vaccination</h2>
+                                <form id="vaccinations-form">
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Vaccine Type</label><input type="text" id="vaccine-type" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Date</label><input type="date" id="vaccine-date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Batch/Flock</label><input type="text" id="vaccine-batch" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Dosage</label><input type="text" id="vaccine-dosage" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Method</label><select id="vaccine-method" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" required><option value="Injection">Injection</option><option value="Drinking Water">Drinking Water</option><option value="Eye Drop">Eye Drop</option><option value="Spray">Spray</option></select></div>
+                                    <div class="mb-4"><label class="block text-sm font-medium text-gray-700">Notes</label><textarea id="vaccine-notes" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm" rows="3"></textarea></div>
+                                    <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-green-700">Add Vaccination</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reports Tab -->
+                    <div id="reports" class="tab-content hidden">
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-bold mb-4">Reports</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h3 class="text-lg font-semibold mb-2">Egg Production Report</h3>
+                                    <p class="text-gray-600 mb-4">Generate a detailed report of egg production over a selected period.</p>
+                                    <div class="report-actions">
+                                        <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-700 generate-report" data-report="egg_production">
+                                            Generate Report
+                                        </button>
+                                        <button class="pdf-export-btn generate-pdf" data-report="egg_production">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h3 class="text-lg font-semibold mb-2">Stock Report</h3>
+                                    <p class="text-gray-600 mb-4">View current stock levels and usage patterns.</p>
+                                    <div class="report-actions">
+                                        <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-700 generate-report" data-report="stock">
+                                            Generate Report
+                                        </button>
+                                        <button class="pdf-export-btn generate-pdf" data-report="stock">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h3 class="text-lg font-semibold mb-2">Cost Report</h3>
+                                    <p class="text-gray-600 mb-4">Analyze costs by category and type over time.</p>
+                                    <div class="report-actions">
+                                        <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-700 generate-report" data-report="costs">
+                                            Generate Report
+                                        </button>
+                                        <button class="pdf-export-btn generate-pdf" data-report="costs">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h3 class="text-lg font-semibold mb-2">Vaccination Report</h3>
+                                    <p class="text-gray-600 mb-4">Track vaccination schedules and history.</p>
+                                    <div class="report-actions">
+                                        <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-700 generate-report" data-report="vaccinations">
+                                            Generate Report
+                                        </button>
+                                        <button class="pdf-export-btn generate-pdf" data-report="vaccinations">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-lg md:col-span-2">
+                                    <h3 class="text-lg font-semibold mb-2">Profit & Loss Report</h3>
+                                    <p class="text-gray-600 mb-4">Comprehensive financial overview including revenue, costs, and net profit.</p>
+                                    <div class="report-actions">
+                                        <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-blue-700 generate-report" data-report="profit_loss">
+                                            Generate Report
+                                        </button>
+                                        <button class="pdf-export-btn generate-pdf" data-report="profit_loss">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notification-container" class="fixed top-20 right-4 z-50"></div>
+
+    <script>
+        // Application State
+        const appState = {
+            user: null,
+            currentTab: 'dashboard',
+            data: {
+                chickenCounts: {},
+                weeklyChickenCounts: [],
+                autoMortalityRecords: [],
+                eggCollections: [],
+                stock: [],
+                sales: [],
+                costs: [],
+                vaccinations: [],
+                // Add inventory tracking
+                eggInventory: {
+                    available: 0,
+                    sold: 0
+                }
+            },
+            charts: {
+                eggChart: null,
+                financeChart: null,
+                chickenCountChart: null,
+                dailyEggCollectionChart: null
+            }
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeData();
+            setupEventListeners();
+            setDefaultDates();
+            loadDashboardData();
+        });
+
+        // Initialize data storage
+        function initializeData() {
+            // Initialize localStorage if not exists
+            if (!localStorage.getItem('chickenCounts')) {
+                localStorage.setItem('chickenCounts', JSON.stringify({}));
+            }
+            if (!localStorage.getItem('weeklyChickenCounts')) {
+                localStorage.setItem('weeklyChickenCounts', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('autoMortalityRecords')) {
+                localStorage.setItem('autoMortalityRecords', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('eggCollections')) {
+                localStorage.setItem('eggCollections', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('stock')) {
+                localStorage.setItem('stock', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('sales')) {
+                localStorage.setItem('sales', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('costs')) {
+                localStorage.setItem('costs', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('vaccinations')) {
+                localStorage.setItem('vaccinations', JSON.stringify([]));
+            }
+            if (!localStorage.getItem('eggInventory')) {
+                localStorage.setItem('eggInventory', JSON.stringify({
+                    available: 0,
+                    sold: 0
+                }));
+            }
+
+            // Load data into app state
+            appState.data.chickenCounts = JSON.parse(localStorage.getItem('chickenCounts'));
+            appState.data.weeklyChickenCounts = JSON.parse(localStorage.getItem('weeklyChickenCounts'));
+            appState.data.autoMortalityRecords = JSON.parse(localStorage.getItem('autoMortalityRecords'));
+            appState.data.eggCollections = JSON.parse(localStorage.getItem('eggCollections'));
+            appState.data.stock = JSON.parse(localStorage.getItem('stock'));
+            appState.data.sales = JSON.parse(localStorage.getItem('sales'));
+            appState.data.costs = JSON.parse(localStorage.getItem('costs'));
+            appState.data.vaccinations = JSON.parse(localStorage.getItem('vaccinations'));
+            appState.data.eggInventory = JSON.parse(localStorage.getItem('eggInventory'));
+            
+            // Calculate initial egg inventory if not set
+            if (appState.data.eggInventory.available === 0) {
+                calculateEggInventory();
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Authentication
+            setupAuthEventListeners();
+            
+            // Sidebar and navigation
+            setupNavigationEventListeners();
+            
+            // Module forms
+            setupFormEventListeners();
+            
+            // Export buttons
+            setupExportEventListeners();
+            
+            // PDF Export buttons
+            setupPDFExportEventListeners();
+            
+            // Sales form specific listeners
+            setupSalesFormListeners();
+            
+            // Egg collection form specific listeners
+            setupEggCollectionListeners();
+        }
+
+        // Authentication event listeners
+        function setupAuthEventListeners() {
+            const form = document.getElementById('auth-form');
+            const signinTab = document.getElementById('signin-tab');
+            const signupTab = document.getElementById('signup-tab');
+            const submitBtn = document.getElementById('auth-submit');
+            const errorDiv = document.getElementById('auth-error');
+            const successDiv = document.getElementById('auth-success');
+            
+            let isSignIn = true;
+            
+            signinTab.addEventListener('click', () => {
+                isSignIn = true;
+                signinTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                signinTab.classList.remove('text-gray-500');
+                signupTab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                signupTab.classList.add('text-gray-500');
+                submitBtn.textContent = 'Sign In';
+                errorDiv.classList.add('hidden');
+                successDiv.classList.add('hidden');
+            });
+            
+            signupTab.addEventListener('click', () => {
+                isSignIn = false;
+                signupTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+                signupTab.classList.remove('text-gray-500');
+                signinTab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                signinTab.classList.add('text-gray-500');
+                submitBtn.textContent = 'Sign Up';
+                errorDiv.classList.add('hidden');
+                successDiv.classList.add('hidden');
+            });
+            
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const email = document.getElementById('auth-email').value;
+                const password = document.getElementById('auth-password').value;
+                
+                errorDiv.classList.add('hidden');
+                successDiv.classList.add('hidden');
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Processing...';
+                
+                try {
+                    if (isSignIn) {
+                        // Simulate sign in
+                        await simulateSignIn(email, password);
+                    } else {
+                        // Simulate sign up
+                        await simulateSignUp(email, password);
+                        successDiv.textContent = 'Account created successfully! You can now sign in.';
+                        successDiv.classList.remove('hidden');
+                        form.reset();
+                    }
+                } catch (error) {
+                    errorDiv.textContent = error.message;
+                    errorDiv.classList.remove('hidden');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = isSignIn ? 'Sign In' : 'Sign Up';
+                }
+            });
+
+            // Sign out button
+            document.getElementById('signout-btn').addEventListener('click', () => {
+                signOut();
+            });
+        }
+
+        // Egg collection form specific listeners
+        function setupEggCollectionListeners() {
+            const trayInput = document.getElementById('egg-trays');
+            const individualInput = document.getElementById('egg-quantity');
+            const trayContainer = document.getElementById('tray-input-container');
+            const individualContainer = document.getElementById('individual-input-container');
+            const trayTotalEggs = document.getElementById('tray-total-eggs');
+            const totalEggsDisplay = document.getElementById('total-eggs-display');
+            
+            // Collection method radio buttons
+            document.querySelectorAll('input[name="collection-method"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.value === 'trays') {
+                        trayContainer.classList.remove('hidden');
+                        individualContainer.classList.add('hidden');
+                        updateTotalEggsDisplay();
+                    } else {
+                        trayContainer.classList.add('hidden');
+                        individualContainer.classList.remove('hidden');
+                        updateTotalEggsDisplay();
+                    }
+                });
+            });
+            
+            // Update tray total when trays input changes
+            trayInput.addEventListener('input', () => {
+                const trays = parseInt(trayInput.value) || 0;
+                const totalEggs = trays * 30;
+                trayTotalEggs.textContent = totalEggs;
+                updateTotalEggsDisplay();
+            });
+            
+            // Update total when individual eggs input changes
+            individualInput.addEventListener('input', () => {
+                updateTotalEggsDisplay();
+            });
+            
+            function updateTotalEggsDisplay() {
+                const method = document.querySelector('input[name="collection-method"]:checked').value;
+                let totalEggs = 0;
+                
+                if (method === 'trays') {
+                    const trays = parseInt(trayInput.value) || 0;
+                    totalEggs = trays * 30;
+                } else {
+                    totalEggs = parseInt(individualInput.value) || 0;
+                }
+                
+                totalEggsDisplay.textContent = totalEggs;
+            }
+        }
+
+        // Simulate sign in (replace with actual authentication)
+        async function simulateSignIn(email, password) {
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                    if (email && password) {
+                        appState.user = { email };
+                        document.getElementById('user-email').textContent = email;
+                        document.getElementById('auth-screen').classList.add('hidden');
+                        document.getElementById('app').classList.remove('hidden');
+                        resolve();
+                    } else {
+                        reject(new Error('Invalid email or password'));
+                    }
+                }, 1000);
+            });
+        }
+
+        // Simulate sign up (replace with actual authentication)
+        async function simulateSignUp(email, password) {
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                    if (email && password) {
+                        resolve();
+                    } else {
+                        reject(new Error('Please provide email and password'));
+                    }
+                }, 1000);
+            });
+        }
+
+        // Sign out
+        function signOut() {
+            appState.user = null;
+            document.getElementById('app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('auth-form').reset();
+            showNotification('Signed out successfully', 'success');
+        }
+
+        // Navigation event listeners
+        function setupNavigationEventListeners() {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+            // Sidebar toggle
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+                sidebarOverlay.classList.toggle('hidden');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+                sidebarOverlay.classList.add('hidden');
+            });
+
+            // Reports submenu toggle
+            const reportsToggle = document.getElementById('reports-toggle');
+            const reportsSubmenu = document.getElementById('reports-submenu');
+            const reportsArrow = document.getElementById('reports-arrow');
+
+            reportsToggle.addEventListener('click', () => {
+                reportsSubmenu.classList.toggle('open');
+                reportsArrow.classList.toggle('rotate-180');
+            });
+
+            // Navigation links
+            const navLinks = document.querySelectorAll('.nav-link');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    
+                    // Remove active class from all links
+                    navLinks.forEach(nav => nav.classList.remove('sidebar-active'));
+                    
+                    // Add active class to clicked link
+                    link.classList.add('sidebar-active');
+                    
+                    // Hide all tab contents
+                    tabContents.forEach(tab => tab.classList.add('hidden'));
+                    
+                    // Show selected tab content
+                    const tabId = link.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.remove('hidden');
+                    
+                    // Close sidebar on mobile
+                    if (window.innerWidth < 768) {
+                        sidebar.classList.add('-translate-x-full');
+                        sidebarOverlay.classList.add('hidden');
+                    }
+                    
+                    // Load data for the selected tab
+                    loadTabData(tabId);
+                });
+            });
+
+            // Report links
+            const reportLinks = document.querySelectorAll('.report-link');
+            reportLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    
+                    // Remove active class from all report links
+                    reportLinks.forEach(rl => rl.classList.remove('report-link-active'));
+                    
+                    // Add active class to clicked report link
+                    link.classList.add('report-link-active');
+                    
+                    // Hide all tab contents
+                    tabContents.forEach(tab => tab.classList.add('hidden'));
+                    
+                    // Show reports tab
+                    document.getElementById('reports').classList.remove('hidden');
+                    
+                    // Close sidebar on mobile
+                    if (window.innerWidth < 768) {
+                        sidebar.classList.add('-translate-x-full');
+                        sidebarOverlay.classList.add('hidden');
+                    }
+                });
+            });
+
+            // Generate report buttons
+            document.querySelectorAll('.generate-report').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const reportType = e.target.getAttribute('data-report');
+                    generateReport(reportType);
+                });
+            });
+        }
+
+        // Form event listeners
+        function setupFormEventListeners() {
+            // Chicken forms
+            document.getElementById('save-chickens-btn').addEventListener('click', saveChickenCounts);
+            document.getElementById('save-auto-count').addEventListener('click', saveWeeklyCount);
+            
+            // Egg collection form
+            document.getElementById('egg-form').addEventListener('submit', addEggCollection);
+            
+            // Stock form
+            document.getElementById('stock-form').addEventListener('submit', addStock);
+            
+            // Sales form
+            document.getElementById('sales-form').addEventListener('submit', addSale);
+            
+            // Costs form
+            document.getElementById('costs-form').addEventListener('submit', addCost);
+            
+            // Vaccinations form
+            document.getElementById('vaccinations-form').addEventListener('submit', addVaccination);
+        }
+
+        // Sales form specific listeners
+        function setupSalesFormListeners() {
+            const saleItemSelect = document.getElementById('sale-item');
+            const availableEggsInfo = document.getElementById('available-eggs-info');
+            
+            saleItemSelect.addEventListener('change', (e) => {
+                if (e.target.value === 'eggs') {
+                    availableEggsInfo.classList.remove('hidden');
+                    updateAvailableEggsDisplay();
+                } else {
+                    availableEggsInfo.classList.add('hidden');
+                }
+            });
+            
+            // Update available eggs when quantity changes
+            document.getElementById('sale-quantity').addEventListener('input', () => {
+                updateAvailableEggsDisplay();
+            });
+        }
+
+        // Export event listeners
+        function setupExportEventListeners() {
+            document.getElementById('export-dashboard').addEventListener('click', () => exportToExcel('dashboard'));
+            document.getElementById('export-chickens').addEventListener('click', () => exportToExcel('chickens'));
+            document.getElementById('export-eggs').addEventListener('click', () => exportToExcel('eggs'));
+            document.getElementById('export-stock').addEventListener('click', () => exportToExcel('stock'));
+            document.getElementById('export-sales').addEventListener('click', () => exportToExcel('sales'));
+            document.getElementById('export-costs').addEventListener('click', () => exportToExcel('costs'));
+            document.getElementById('export-vaccinations').addEventListener('click', () => exportToExcel('vaccinations'));
+        }
+
+        // PDF Export event listeners
+        function setupPDFExportEventListeners() {
+            document.querySelectorAll('.generate-pdf').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const reportType = e.target.getAttribute('data-report');
+                    generatePDFReport(reportType);
+                });
+            });
+        }
+
+        // Load data for a specific tab
+        function loadTabData(tabId) {
+            switch(tabId) {
+                case 'dashboard':
+                    loadDashboardData();
+                    break;
+                case 'chickens':
+                    loadChickenData();
+                    break;
+                case 'egg-collection':
+                    loadEggCollectionData();
+                    break;
+                case 'stock':
+                    loadStockData();
+                    break;
+                case 'sales':
+                    loadSalesData();
+                    break;
+                case 'costs':
+                    loadCostsData();
+                    break;
+                case 'vaccinations':
+                    loadVaccinationsData();
+                    break;
+            }
+        }
+
+        // ========== EGG INVENTORY MANAGEMENT ==========
+        function calculateEggInventory() {
+            // Calculate total eggs collected
+            const totalEggsCollected = appState.data.eggCollections.reduce((sum, collection) => 
+                sum + parseInt(collection.quantity || 0), 0);
+            
+            // Calculate total eggs sold
+            const totalEggsSold = appState.data.sales
+                .filter(sale => sale.item === 'eggs')
+                .reduce((sum, sale) => sum + parseInt(sale.quantity || 0), 0);
+            
+            // Update inventory
+            appState.data.eggInventory.available = totalEggsCollected - totalEggsSold;
+            appState.data.eggInventory.sold = totalEggsSold;
+            
+            // Save to localStorage
+            localStorage.setItem('eggInventory', JSON.stringify(appState.data.eggInventory));
+        }
+
+        function updateAvailableEggsDisplay() {
+            const availableEggsCount = document.getElementById('available-eggs-count');
+            const saleQuantity = document.getElementById('sale-quantity');
+            const availableEggsInfo = document.getElementById('available-eggs-info');
+            
+            availableEggsCount.textContent = appState.data.eggInventory.available;
+            
+            // Check if trying to sell more than available
+            if (saleQuantity.value && parseInt(saleQuantity.value) > appState.data.eggInventory.available) {
+                availableEggsInfo.className = 'mb-4 inventory-error';
+                availableEggsInfo.innerHTML = `
+                    <p>Insufficient eggs! Available: <span class="available-eggs">${appState.data.eggInventory.available}</span></p>
+                    <p class="text-sm mt-1">You cannot sell more eggs than you have in inventory.</p>
+                `;
+            } else {
+                availableEggsInfo.className = 'mb-4 inventory-success';
+                availableEggsInfo.innerHTML = `
+                    <p>Available Eggs: <span class="available-eggs">${appState.data.eggInventory.available}</span></p>
+                `;
+            }
+        }
+
+        function updateInventoryStatus() {
+            const inventoryStatus = document.getElementById('inventory-status');
+            const available = appState.data.eggInventory.available;
+            
+            if (available === 0) {
+                inventoryStatus.innerHTML = `
+                    <div class="inventory-error">
+                        <p><strong>No eggs available for sale!</strong></p>
+                        <p class="text-sm mt-1">Add egg collections before making sales.</p>
+                    </div>
+                `;
+            } else if (available < 50) {
+                inventoryStatus.innerHTML = `
+                    <div class="inventory-warning">
+                        <p><strong>Low inventory warning!</strong></p>
+                        <p class="text-sm mt-1">Only ${available} eggs remaining. Consider collecting more eggs soon.</p>
+                    </div>
+                `;
+            } else {
+                inventoryStatus.innerHTML = `
+                    <div class="inventory-success">
+                        <p><strong>Inventory Status:</strong> ${available} eggs available for sale</p>
+                    </div>
+                `;
+            }
+        }
+
+        // ========== DASHBOARD MODULE ==========
+        function loadDashboardData() {
+            // Update summary cards
+            updateDashboardSummary();
+            
+            // Initialize charts
+            initializeDashboardCharts();
+        }
+
+        function updateDashboardSummary() {
+            // Total eggs
+            const totalEggs = appState.data.eggCollections.reduce((sum, collection) => sum + parseInt(collection.quantity || 0), 0);
+            document.getElementById('total-eggs').textContent = totalEggs;
+            
+            // Total chickens (latest weekly count)
+            const totalChickens = appState.data.weeklyChickenCounts.length > 0 
+                ? appState.data.weeklyChickenCounts[appState.data.weeklyChickenCounts.length - 1].total_count 
+                : 0;
+            document.getElementById('total-chickens').textContent = totalChickens;
+            
+            // Running costs
+            const runningCosts = appState.data.costs
+                .filter(cost => cost.type === 'running')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+            document.getElementById('running-costs').textContent = `${runningCosts.toLocaleString()} TZS`;
+            
+            // Total revenue
+            const totalRevenue = appState.data.sales.reduce((sum, sale) => sum + parseFloat(sale.total_revenue || 0), 0);
+            document.getElementById('total-revenue').textContent = `${totalRevenue.toLocaleString()} TZS`;
+        }
+
+        function initializeDashboardCharts() {
+            // Destroy existing charts
+            Object.values(appState.charts).forEach(chart => {
+                if (chart) {
+                    chart.destroy();
+                }
+            });
+
+            // Egg production chart (last 7 days)
+            const last7Days = getLastNDays(7);
+            const eggData = last7Days.map(day => {
+                const dayCollections = appState.data.eggCollections.filter(collection => collection.date === day);
+                return dayCollections.reduce((sum, collection) => sum + parseInt(collection.quantity || 0), 0);
+            });
+
+            const eggCtx = document.getElementById('eggChart').getContext('2d');
+            appState.charts.eggChart = new Chart(eggCtx, {
+                type: 'line',
+                data: {
+                    labels: last7Days.map(d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: [{
+                        label: 'Eggs Collected',
+                        data: eggData,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Eggs'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Date'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Financial overview chart
+            const runningCosts = appState.data.costs
+                .filter(cost => cost.type === 'running')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+                
+            const capitalCosts = appState.data.costs
+                .filter(cost => cost.type === 'capital')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+                
+            const totalRevenue = appState.data.sales.reduce((sum, sale) => sum + parseFloat(sale.total_revenue || 0), 0);
+            const netProfit = totalRevenue - runningCosts;
+
+            const financeCtx = document.getElementById('financeChart').getContext('2d');
+            appState.charts.financeChart = new Chart(financeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Revenue', 'Running Costs', 'Capital Costs', 'Net Profit'],
+                    datasets: [{
+                        label: 'Amount (TZS)',
+                        data: [totalRevenue, runningCosts, capitalCosts, netProfit],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(245, 158, 11, 0.7)',
+                            'rgba(59, 130, 246, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(16, 185, 129)',
+                            'rgb(239, 68, 68)',
+                            'rgb(245, 158, 11)',
+                            'rgb(59, 130, 246)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Amount (TZS)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ========== CHICKEN MODULE ==========
+        function loadChickenData() {
+            loadPartitionManagement();
+            updateAutoCount();
+            loadWeeklyCountsTable();
+            updatePartitionSummary();
+            updateMortalitySummary();
+            initializeChickenCharts();
+        }
+
+        function initializeChickenCharts() {
+            // Chicken count trend chart
+            const sortedCounts = [...appState.data.weeklyChickenCounts].sort((a, b) => new Date(a.date) - new Date(b.date));
+            const dates = sortedCounts.map(count => {
+                const date = new Date(count.date);
+                return `${date.getDate()}/${date.getMonth() + 1}`;
+            });
+            const counts = sortedCounts.map(count => count.total_count);
+
+            const chickenCtx = document.getElementById('chickenCountChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (appState.charts.chickenCountChart) {
+                appState.charts.chickenCountChart.destroy();
+            }
+
+            if (sortedCounts.length > 0) {
+                appState.charts.chickenCountChart = new Chart(chickenCtx, {
+                    type: 'line',
+                    data: {
+                        labels: dates,
+                        datasets: [{
+                            label: 'Chicken Count',
+                            data: counts,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Chickens'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Date'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function loadPartitionManagement() {
+            const partitionGrid = document.getElementById('partition-grid');
+            partitionGrid.innerHTML = '';
+            
+            for (let row = 1; row <= 4; row++) {
+                for (let orientation of ['left', 'right']) {
+                    for (let partition = 1; partition <= 3; partition++) {
+                        const partitionId = `row${row}-${orientation}-partition${partition}`;
+                        const count = appState.data.chickenCounts[partitionId] || 0;
+                        
+                        const card = document.createElement('div');
+                        card.className = 'border border-gray-200 rounded-lg p-4';
+                        card.innerHTML = `
+                            <h4 class="font-semibold mb-2">Row ${row}, ${orientation}, P${partition}</h4>
+                            <input type="number" min="0" class="w-full rounded-lg border-gray-300 shadow-sm chicken-count" data-partition="${partitionId}" value="${count}">
+                        `;
+                        partitionGrid.appendChild(card);
+                    }
+                }
+            }
+            
+            // Add event listeners for count inputs
+            document.querySelectorAll('.chicken-count').forEach(input => {
+                input.addEventListener('input', () => {
+                    updateAutoCount();
+                    updatePartitionSummary();
+                });
+            });
+        }
+
+        function saveChickenCounts() {
+            const inputs = document.querySelectorAll('.chicken-count');
+            const today = new Date().toISOString().split('T')[0];
+            
+            const newCounts = {};
+            const mortalityRecords = [];
+            
+            for (const input of inputs) {
+                const partitionId = input.getAttribute('data-partition');
+                const newCount = parseInt(input.value) || 0;
+                const previousCount = appState.data.chickenCounts[partitionId] || 0;
+                
+                newCounts[partitionId] = newCount;
+                
+                // Detect mortality (decrease in count)
+                if (newCount < previousCount) {
+                    mortalityRecords.push({
+                        date: today,
+                        partition_id: partitionId,
+                        death_count: previousCount - newCount,
+                        previous_count: previousCount,
+                        current_count: newCount,
+                        user_id: appState.user ? appState.user.id : 'demo'
+                    });
+                }
+            }
+            
+            // Save new counts
+            appState.data.chickenCounts = newCounts;
+            localStorage.setItem('chickenCounts', JSON.stringify(appState.data.chickenCounts));
+            
+            // Save mortality records
+            if (mortalityRecords.length > 0) {
+                appState.data.autoMortalityRecords = [...appState.data.autoMortalityRecords, ...mortalityRecords];
+                localStorage.setItem('autoMortalityRecords', JSON.stringify(appState.data.autoMortalityRecords));
+                
+                showNotification(`Saved! Detected ${mortalityRecords.reduce((s, r) => s + r.death_count, 0)} deaths`, 'success');
+            } else {
+                showNotification('Chicken counts saved successfully!', 'success');
+            }
+            
+            // Update UI
+            updatePartitionSummary();
+            updateAutoCount();
+            updateMortalitySummary();
+        }
+
+        function updateAutoCount() {
+            const inputs = document.querySelectorAll('.chicken-count');
+            let total = 0;
+            inputs.forEach(input => {
+                total += parseInt(input.value) || 0;
+            });
+            document.getElementById('auto-total-count').value = total;
+        }
+
+        function updatePartitionSummary() {
+            const inputs = document.querySelectorAll('.chicken-count');
+            const summary = document.getElementById('partition-summary');
+            const rowTotals = {1: 0, 2: 0, 3: 0, 4: 0};
+            let grandTotal = 0;
+            
+            inputs.forEach(input => {
+                const partitionId = input.getAttribute('data-partition');
+                const count = parseInt(input.value) || 0;
+                const row = parseInt(partitionId.match(/row(\d+)/)[1]);
+                rowTotals[row] += count;
+                grandTotal += count;
+            });
+            
+            let html = '';
+            for (let row = 1; row <= 4; row++) {
+                html += `<div class="flex justify-between"><span>Row ${row}:</span><span class="font-bold">${rowTotals[row]}</span></div>`;
+            }
+            html += `<div class="flex justify-between pt-2 border-t"><span>Total:</span><span class="font-bold">${grandTotal}</span></div>`;
+            summary.innerHTML = html;
+        }
+
+        function saveWeeklyCount() {
+            const date = document.getElementById('auto-count-date').value;
+            const totalCount = parseInt(document.getElementById('auto-total-count').value);
+            
+            if (!date || totalCount === 0) {
+                showNotification('Please fill all fields', 'error');
+                return;
+            }
+            
+            const newCount = {
+                id: Date.now().toString(),
+                date,
+                total_count: totalCount,
+                notes: 'Auto-generated from partition counts',
+                user_id: appState.user ? appState.user.id : 'demo'
+            };
+            
+            appState.data.weeklyChickenCounts.push(newCount);
+            localStorage.setItem('weeklyChickenCounts', JSON.stringify(appState.data.weeklyChickenCounts));
+            
+            showNotification('Weekly count saved successfully!', 'success');
+            loadWeeklyCountsTable();
+            updateMortalitySummary();
+            initializeChickenCharts();
+        }
+
+        function loadWeeklyCountsTable() {
+            const tableBody = document.getElementById('weekly-counts-table');
+            tableBody.innerHTML = '';
+            
+            if (appState.data.weeklyChickenCounts.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" class="p-3 text-center text-gray-500">No weekly counts recorded yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            const sortedCounts = [...appState.data.weeklyChickenCounts].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedCounts.forEach((count, index) => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                
+                let change = 0;
+                let changeClass = 'text-gray-500';
+                if (index < sortedCounts.length - 1) {
+                    change = count.total_count - sortedCounts[index + 1].total_count;
+                    changeClass = change >= 0 ? 'text-green-500' : 'text-red-500';
+                }
+                
+                row.innerHTML = `
+                    <td class="p-3">${count.date}</td>
+                    <td class="p-3 font-semibold">${count.total_count}</td>
+                    <td class="p-3 ${changeClass}">${change !== 0 ? (change > 0 ? '+' : '') + change : ''}</td>
+                    <td class="p-3"><button class="text-red-600 hover:text-red-800 delete-count" data-id="${count.id}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            if (sortedCounts.length > 0) {
+                document.getElementById('current-population').textContent = sortedCounts[0].total_count;
+            }
+            
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-count').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this weekly count?')) return;
+                    
+                    const id = e.target.getAttribute('data-id');
+                    appState.data.weeklyChickenCounts = appState.data.weeklyChickenCounts.filter(count => count.id !== id);
+                    localStorage.setItem('weeklyChickenCounts', JSON.stringify(appState.data.weeklyChickenCounts));
+                    
+                    showNotification('Weekly count deleted', 'success');
+                    loadWeeklyCountsTable();
+                    updateMortalitySummary();
+                    initializeChickenCharts();
+                });
+            });
+        }
+
+        function updateMortalitySummary() {
+            const totalDeaths = appState.data.autoMortalityRecords.reduce((sum, r) => sum + (r.death_count || 0), 0);
+            document.getElementById('total-deaths').textContent = totalDeaths;
+            
+            // Current population is the latest weekly count
+            const currentPopulation = appState.data.weeklyChickenCounts.length > 0 
+                ? appState.data.weeklyChickenCounts[appState.data.weeklyChickenCounts.length - 1].total_count 
+                : 0;
+            document.getElementById('current-population').textContent = currentPopulation;
+        }
+
+        // ========== EGG COLLECTION MODULE ==========
+        function loadEggCollectionData() {
+            const tableBody = document.getElementById('egg-table');
+            tableBody.innerHTML = '';
+            
+            if (appState.data.eggCollections.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-gray-500">No egg collections yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            const sortedCollections = [...appState.data.eggCollections].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedCollections.forEach(collection => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                const trays = Math.floor(collection.quantity / 30);
+                const remainingEggs = collection.quantity % 30;
+                const trayDisplay = trays > 0 ? `${trays} tray${trays > 1 ? 's' : ''}${remainingEggs > 0 ? ` + ${remainingEggs} eggs` : ''}` : `${collection.quantity} eggs`;
+                
+                row.innerHTML = `
+                    <td class="p-3">${collection.date}</td>
+                    <td class="p-3">${collection.row}</td>
+                    <td class="p-3">${collection.orientation}</td>
+                    <td class="p-3">${collection.partition}</td>
+                    <td class="p-3">${collection.quantity}</td>
+                    <td class="p-3">${trayDisplay}</td>
+                    <td class="p-3"><button class="text-red-600 hover:text-red-800 delete-egg" data-id="${collection.id}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-egg').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this egg collection?')) return;
+                    
+                    const id = e.target.getAttribute('data-id');
+                    appState.data.eggCollections = appState.data.eggCollections.filter(collection => collection.id !== id);
+                    localStorage.setItem('eggCollections', JSON.stringify(appState.data.eggCollections));
+                    
+                    showNotification('Egg collection deleted', 'success');
+                    loadEggCollectionData();
+                    loadDashboardData(); // Refresh dashboard
+                    calculateEggInventory(); // Recalculate inventory
+                });
+            });
+
+            // Initialize daily egg collection chart
+            initializeDailyEggCollectionChart();
+        }
+
+        function initializeDailyEggCollectionChart() {
+            const last14Days = getLastNDays(14);
+            const dailyData = last14Days.map(day => {
+                const dayCollections = appState.data.eggCollections.filter(collection => collection.date === day);
+                return dayCollections.reduce((sum, collection) => sum + parseInt(collection.quantity || 0), 0);
+            });
+            
+            const dailyCtx = document.getElementById('dailyEggCollectionChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (appState.charts.dailyEggCollectionChart) {
+                appState.charts.dailyEggCollectionChart.destroy();
+            }
+
+            appState.charts.dailyEggCollectionChart = new Chart(dailyCtx, {
+                type: 'bar',
+                data: {
+                    labels: last14Days,
+                    datasets: [{
+                        label: 'Eggs Collected',
+                        data: dailyData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of Eggs'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Date'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function addEggCollection(e) {
+            e.preventDefault();
+            
+            const method = document.querySelector('input[name="collection-method"]:checked').value;
+            let quantity = 0;
+            
+            if (method === 'trays') {
+                const trays = parseInt(document.getElementById('egg-trays').value) || 0;
+                quantity = trays * 30;
+            } else {
+                quantity = parseInt(document.getElementById('egg-quantity').value) || 0;
+            }
+            
+            if (quantity === 0) {
+                showNotification('Please enter a valid number of eggs', 'error');
+                return;
+            }
+            
+            const newCollection = {
+                id: Date.now().toString(),
+                date: document.getElementById('egg-date').value,
+                row: parseInt(document.getElementById('egg-row').value),
+                orientation: document.getElementById('egg-orientation').value,
+                partition: parseInt(document.getElementById('egg-partition').value),
+                quantity: quantity,
+                collection_method: method,
+                trays: method === 'trays' ? parseInt(document.getElementById('egg-trays').value) : null,
+                user_id: appState.user ? appState.user.id : 'demo'
+            };
+            
+            appState.data.eggCollections.push(newCollection);
+            localStorage.setItem('eggCollections', JSON.stringify(appState.data.eggCollections));
+            
+            showNotification('Egg collection added successfully!', 'success');
+            e.target.reset();
+            document.getElementById('egg-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('egg-trays').value = 0;
+            document.getElementById('tray-total-eggs').textContent = '0';
+            document.getElementById('total-eggs-display').textContent = '0';
+            loadEggCollectionData();
+            loadDashboardData(); // Refresh dashboard
+            calculateEggInventory(); // Recalculate inventory
+        }
+
+        // ========== STOCK MODULE ==========
+        function loadStockData() {
+            const tableBody = document.getElementById('stock-table');
+            tableBody.innerHTML = '';
+            
+            if (appState.data.stock.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-gray-500">No stock items yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            const sortedStock = [...appState.data.stock].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedStock.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="p-3">${item.item}</td>
+                    <td class="p-3">${item.batch_id}</td>
+                    <td class="p-3">${item.quantity}</td>
+                    <td class="p-3">${parseFloat(item.unit_cost || 0).toLocaleString()} TZS</td>
+                    <td class="p-3">${parseFloat(item.total_cost || 0).toLocaleString()} TZS</td>
+                    <td class="p-3">${item.date}</td>
+                    <td class="p-3"><button class="text-red-600 hover:text-red-800 delete-stock" data-id="${item.id}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-stock').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this stock item?')) return;
+                    
+                    const id = e.target.getAttribute('data-id');
+                    appState.data.stock = appState.data.stock.filter(item => item.id !== id);
+                    localStorage.setItem('stock', JSON.stringify(appState.data.stock));
+                    
+                    showNotification('Stock item deleted', 'success');
+                    loadStockData();
+                });
+            });
+        }
+
+        function addStock(e) {
+            e.preventDefault();
+            
+            const quantity = parseFloat(document.getElementById('stock-quantity').value);
+            const unitCost = parseFloat(document.getElementById('stock-unit-cost').value);
+            
+            const newStock = {
+                id: Date.now().toString(),
+                item: document.getElementById('stock-item').value,
+                batch_id: `B${Date.now()}`,
+                quantity,
+                unit_cost: unitCost,
+                total_cost: quantity * unitCost,
+                date: document.getElementById('stock-date').value,
+                user_id: appState.user ? appState.user.id : 'demo'
+            };
+            
+            appState.data.stock.push(newStock);
+            localStorage.setItem('stock', JSON.stringify(appState.data.stock));
+            
+            showNotification('Stock added successfully!', 'success');
+            e.target.reset();
+            document.getElementById('stock-date').value = new Date().toISOString().split('T')[0];
+            loadStockData();
+        }
+
+        // ========== SALES MODULE ==========
+        function loadSalesData() {
+            const tableBody = document.getElementById('sales-table');
+            tableBody.innerHTML = '';
+            
+            if (appState.data.sales.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-gray-500">No sales yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            const sortedSales = [...appState.data.sales].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedSales.forEach(sale => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="p-3">${sale.date}</td>
+                    <td class="p-3">${sale.item}</td>
+                    <td class="p-3">${sale.quantity}</td>
+                    <td class="p-3">${parseFloat(sale.unit_price || 0).toLocaleString()} TZS</td>
+                    <td class="p-3">${parseFloat(sale.total_revenue || 0).toLocaleString()} TZS</td>
+                    <td class="p-3"><button class="text-red-600 hover:text-red-800 delete-sale" data-id="${sale.id}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-sale').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this sale?')) return;
+                    
+                    const id = e.target.getAttribute('data-id');
+                    appState.data.sales = appState.data.sales.filter(sale => sale.id !== id);
+                    localStorage.setItem('sales', JSON.stringify(appState.data.sales));
+                    
+                    showNotification('Sale deleted', 'success');
+                    loadSalesData();
+                    loadDashboardData(); // Refresh dashboard
+                    calculateEggInventory(); // Recalculate inventory
+                });
+            });
+            
+            // Update inventory status
+            updateInventoryStatus();
+        }
+
+        function addSale(e) {
+            e.preventDefault();
+            
+            const item = document.getElementById('sale-item').value;
+            const quantity = parseFloat(document.getElementById('sale-quantity').value);
+            const unitPrice = parseFloat(document.getElementById('sale-unit-price').value);
+            
+            // Check inventory for egg sales
+            if (item === 'eggs' && quantity > appState.data.eggInventory.available) {
+                showNotification(`Cannot sell ${quantity} eggs. Only ${appState.data.eggInventory.available} available.`, 'error');
+                return;
+            }
+            
+            const newSale = {
+                id: Date.now().toString(),
+                date: document.getElementById('sale-date').value,
+                item: item,
+                quantity,
+                unit_price: unitPrice,
+                total_revenue: quantity * unitPrice,
+                user_id: appState.user ? appState.user.id : 'demo'
+            };
+            
+            appState.data.sales.push(newSale);
+            localStorage.setItem('sales', JSON.stringify(appState.data.sales));
+            
+            showNotification('Sale added successfully!', 'success');
+            e.target.reset();
+            document.getElementById('sale-date').value = new Date().toISOString().split('T')[0];
+            loadSalesData();
+            loadDashboardData(); // Refresh dashboard
+            
+            // Recalculate inventory if eggs were sold
+            if (item === 'eggs') {
+                calculateEggInventory();
+                updateAvailableEggsDisplay();
+                updateInventoryStatus();
+            }
+        }
+
+        // ========== COSTS MODULE ==========
+        function loadCostsData() {
+            const tableBody = document.getElementById('costs-table');
+            tableBody.innerHTML = '';
+            
+            if (appState.data.costs.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-gray-500">No costs yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            const sortedCosts = [...appState.data.costs].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedCosts.forEach(cost => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="p-3">${cost.category}</td>
+                    <td class="p-3">${cost.description || '-'}</td>
+                    <td class="p-3">${parseFloat(cost.amount || 0).toLocaleString()} TZS</td>
+                    <td class="p-3">${cost.type}</td>
+                    <td class="p-3">${cost.date}</td>
+                    <td class="p-3"><button class="text-red-600 hover:text-red-800 delete-cost" data-id="${cost.id}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-cost').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this cost?')) return;
+                    
+                    const id = e.target.getAttribute('data-id');
+                    appState.data.costs = appState.data.costs.filter(cost => cost.id !== id);
+                    localStorage.setItem('costs', JSON.stringify(appState.data.costs));
+                    
+                    showNotification('Cost deleted', 'success');
+                    loadCostsData();
+                    loadDashboardData(); // Refresh dashboard
+                });
+            });
+        }
+
+        function addCost(e) {
+            e.preventDefault();
+            
+            const newCost = {
+                id: Date.now().toString(),
+                category: document.getElementById('cost-category').value,
+                description: document.getElementById('cost-description').value,
+                amount: parseFloat(document.getElementById('cost-amount').value),
+                type: document.getElementById('cost-type').value,
+                date: document.getElementById('cost-date').value,
+                user_id: appState.user ? appState.user.id : 'demo'
+            };
+            
+            appState.data.costs.push(newCost);
+            localStorage.setItem('costs', JSON.stringify(appState.data.costs));
+            
+            showNotification('Cost added successfully!', 'success');
+            e.target.reset();
+            document.getElementById('cost-date').value = new Date().toISOString().split('T')[0];
+            loadCostsData();
+            loadDashboardData(); // Refresh dashboard
+        }
+
+        // ========== VACCINATIONS MODULE ==========
+        function loadVaccinationsData() {
+            const tableBody = document.getElementById('vaccinations-table');
+            tableBody.innerHTML = '';
+            
+            if (appState.data.vaccinations.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-gray-500">No vaccinations yet</td></tr>';
+                return;
+            }
+            
+            // Sort by date descending
+            const sortedVaccinations = [...appState.data.vaccinations].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedVaccinations.forEach(vaccination => {
+                const row = document.createElement('tr');
+                row.className = 'border-b hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="p-3">${vaccination.vaccine_type}</td>
+                    <td class="p-3">${vaccination.date}</td>
+                    <td class="p-3">${vaccination.batch_flock}</td>
+                    <td class="p-3">${vaccination.dosage}</td>
+                    <td class="p-3">${vaccination.admin_method}</td>
+                    <td class="p-3"><button class="text-red-600 hover:text-red-800 delete-vaccination" data-id="${vaccination.id}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners for delete buttons
+            document.querySelectorAll('.delete-vaccination').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this vaccination record?')) return;
+                    
+                    const id = e.target.getAttribute('data-id');
+                    appState.data.vaccinations = appState.data.vaccinations.filter(vaccination => vaccination.id !== id);
+                    localStorage.setItem('vaccinations', JSON.stringify(appState.data.vaccinations));
+                    
+                    showNotification('Vaccination record deleted', 'success');
+                    loadVaccinationsData();
+                });
+            });
+        }
+
+        function addVaccination(e) {
+            e.preventDefault();
+            
+            const newVaccination = {
+                id: Date.now().toString(),
+                vaccine_type: document.getElementById('vaccine-type').value,
+                date: document.getElementById('vaccine-date').value,
+                batch_flock: document.getElementById('vaccine-batch').value,
+                dosage: document.getElementById('vaccine-dosage').value,
+                admin_method: document.getElementById('vaccine-method').value,
+                notes: document.getElementById('vaccine-notes').value,
+                user_id: appState.user ? appState.user.id : 'demo'
+            };
+            
+            appState.data.vaccinations.push(newVaccination);
+            localStorage.setItem('vaccinations', JSON.stringify(appState.data.vaccinations));
+            
+            showNotification('Vaccination added successfully!', 'success');
+            e.target.reset();
+            document.getElementById('vaccine-date').value = new Date().toISOString().split('T')[0];
+            loadVaccinationsData();
+        }
+
+        // ========== REPORTS MODULE ==========
+        function generateReport(reportType) {
+            let reportContent = '';
+            let reportTitle = '';
+            
+            switch(reportType) {
+                case 'egg_production':
+                    reportTitle = 'Egg Production Report';
+                    reportContent = generateEggProductionReport();
+                    break;
+                case 'stock':
+                    reportTitle = 'Stock Report';
+                    reportContent = generateStockReport();
+                    break;
+                case 'costs':
+                    reportTitle = 'Cost Report';
+                    reportContent = generateCostReport();
+                    break;
+                case 'vaccinations':
+                    reportTitle = 'Vaccination Report';
+                    reportContent = generateVaccinationReport();
+                    break;
+                case 'profit_loss':
+                    reportTitle = 'Profit & Loss Report';
+                    reportContent = generateProfitLossReport();
+                    break;
+            }
+            
+            // Open report in new window
+            const reportWindow = window.open('', '_blank');
+            reportWindow.document.write(`
+                <html>
+                <head>
+                    <title>${reportTitle}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                        .summary { margin-top: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 5px; }
+                        .positive { color: green; }
+                        .negative { color: red; }
+                    </style>
+                </head>
+                <body>
+                    <h1>${reportTitle}</h1>
+                    <p>Generated on: ${new Date().toLocaleDateString()}</p>
+                    ${reportContent}
+                </body>
+                </html>
+            `);
+            reportWindow.document.close();
+            
+            showNotification(`${reportTitle} generated successfully!`, 'success');
+        }
+
+        function generateEggProductionReport() {
+            let html = '<h2>Egg Production Summary</h2>';
+            
+            // Total eggs
+            const totalEggs = appState.data.eggCollections.reduce((sum, collection) => sum + parseInt(collection.quantity || 0), 0);
+            const availableEggs = appState.data.eggInventory.available;
+            const soldEggs = appState.data.eggInventory.sold;
+            
+            html += `<div class="summary">
+                <p><strong>Total Eggs Collected:</strong> ${totalEggs}</p>
+                <p><strong>Eggs Sold:</strong> ${soldEggs}</p>
+                <p><strong>Available Eggs:</strong> ${availableEggs}</p>
+            </div>`;
+            
+            // Recent collections
+            html += '<h3>Recent Egg Collections</h3><table><thead><tr><th>Date</th><th>Row</th><th>Orientation</th><th>Partition</th><th>Eggs Collected</th><th>Trays</th></tr></thead><tbody>';
+            
+            const recentCollections = [...appState.data.eggCollections]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 20);
+                
+            recentCollections.forEach(collection => {
+                const trays = Math.floor(collection.quantity / 30);
+                const remainingEggs = collection.quantity % 30;
+                const trayDisplay = trays > 0 ? `${trays} tray${trays > 1 ? 's' : ''}${remainingEggs > 0 ? ` + ${remainingEggs} eggs` : ''}` : `${collection.quantity} eggs`;
+                
+                html += `<tr>
+                    <td>${collection.date}</td>
+                    <td>${collection.row}</td>
+                    <td>${collection.orientation}</td>
+                    <td>${collection.partition}</td>
+                    <td>${collection.quantity}</td>
+                    <td>${trayDisplay}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function generateStockReport() {
+            let html = '<h2>Stock Summary</h2>';
+            
+            // Stock items
+            const stockItems = {};
+            appState.data.stock.forEach(item => {
+                if (!stockItems[item.item]) {
+                    stockItems[item.item] = 0;
+                }
+                stockItems[item.item] += parseInt(item.quantity || 0);
+            });
+            
+            html += '<h3>Current Stock Levels</h3><table><thead><tr><th>Item</th><th>Quantity</th></tr></thead><tbody>';
+            
+            Object.keys(stockItems).forEach(item => {
+                html += `<tr><td>${item}</td><td>${stockItems[item]}</td></tr>`;
+            });
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function generateCostReport() {
+            let html = '<h2>Cost Summary</h2>';
+            
+            // Costs by category
+            const costsByCategory = {};
+            const costsByType = { running: 0, capital: 0 };
+            
+            appState.data.costs.forEach(cost => {
+                if (!costsByCategory[cost.category]) {
+                    costsByCategory[cost.category] = 0;
+                }
+                costsByCategory[cost.category] += parseFloat(cost.amount || 0);
+                
+                costsByType[cost.type] += parseFloat(cost.amount || 0);
+            });
+            
+            html += '<h3>Costs by Category</h3><table><thead><tr><th>Category</th><th>Amount (TZS)</th></tr></thead><tbody>';
+            
+            Object.keys(costsByCategory).forEach(category => {
+                html += `<tr><td>${category}</td><td>${costsByCategory[category].toLocaleString()} TZS</td></tr>`;
+            });
+            
+            html += '</tbody></table>';
+            
+            html += '<h3>Costs by Type</h3><table><thead><tr><th>Type</th><th>Amount (TZS)</th></tr></thead><tbody>';
+            html += `<tr><td>Running Costs</td><td>${costsByType.running.toLocaleString()} TZS</td></tr>`;
+            html += `<tr><td>Capital Costs</td><td>${costsByType.capital.toLocaleString()} TZS</td></tr>`;
+            html += '</tbody></table>';
+            
+            return html;
+        }
+
+        function generateVaccinationReport() {
+            let html = '<h2>Vaccination Summary</h2>';
+            
+            html += '<h3>Vaccination History</h3><table><thead><tr><th>Date</th><th>Vaccine Type</th><th>Batch/Flock</th><th>Dosage</th><th>Method</th></tr></thead><tbody>';
+            
+            const sortedVaccinations = [...appState.data.vaccinations].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedVaccinations.forEach(vaccination => {
+                html += `<tr>
+                    <td>${vaccination.date}</td>
+                    <td>${vaccination.vaccine_type}</td>
+                    <td>${vaccination.batch_flock}</td>
+                    <td>${vaccination.dosage}</td>
+                    <td>${vaccination.admin_method}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        function generateProfitLossReport() {
+            let html = '<h2>Profit & Loss Summary</h2>';
+            
+            // Calculate totals
+            const totalRevenue = appState.data.sales.reduce((sum, sale) => sum + parseFloat(sale.total_revenue || 0), 0);
+            const runningCosts = appState.data.costs
+                .filter(cost => cost.type === 'running')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+            const capitalCosts = appState.data.costs
+                .filter(cost => cost.type === 'capital')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+            const netProfit = totalRevenue - runningCosts;
+            
+            html += `<div class="summary">
+                <p><strong>Total Revenue:</strong> ${totalRevenue.toLocaleString()} TZS</p>
+                <p><strong>Running Costs:</strong> ${runningCosts.toLocaleString()} TZS</p>
+                <p><strong>Capital Costs:</strong> ${capitalCosts.toLocaleString()} TZS</p>
+                <p><strong>Net Profit:</strong> <span class="${netProfit >= 0 ? 'positive' : 'negative'}">${netProfit.toLocaleString()} TZS</span></p>
+            </div>`;
+            
+            return html;
+        }
+
+        // ========== EXCEL EXPORT FUNCTIONALITY ==========
+        function exportToExcel(dataType) {
+            let workbook = XLSX.utils.book_new();
+            let fileName = '';
+            
+            switch(dataType) {
+                case 'dashboard':
+                    exportDashboardData(workbook);
+                    fileName = 'Poultry_Farm_Dashboard_Data.xlsx';
+                    break;
+                case 'chickens':
+                    exportChickenData(workbook);
+                    fileName = 'Poultry_Farm_Chicken_Data.xlsx';
+                    break;
+                case 'eggs':
+                    exportEggData(workbook);
+                    fileName = 'Poultry_Farm_Egg_Data.xlsx';
+                    break;
+                case 'stock':
+                    exportStockData(workbook);
+                    fileName = 'Poultry_Farm_Stock_Data.xlsx';
+                    break;
+                case 'sales':
+                    exportSalesData(workbook);
+                    fileName = 'Poultry_Farm_Sales_Data.xlsx';
+                    break;
+                case 'costs':
+                    exportCostsData(workbook);
+                    fileName = 'Poultry_Farm_Costs_Data.xlsx';
+                    break;
+                case 'vaccinations':
+                    exportVaccinationsData(workbook);
+                    fileName = 'Poultry_Farm_Vaccinations_Data.xlsx';
+                    break;
+            }
+            
+            // Save the workbook
+            XLSX.writeFile(workbook, fileName);
+            showNotification(`${fileName} exported successfully!`, 'success');
+        }
+
+        function exportDashboardData(workbook) {
+            // Summary sheet
+            const totalEggs = appState.data.eggCollections.reduce((sum, collection) => sum + parseInt(collection.quantity || 0), 0);
+            const totalChickens = appState.data.weeklyChickenCounts.length > 0 
+                ? appState.data.weeklyChickenCounts[appState.data.weeklyChickenCounts.length - 1].total_count 
+                : 0;
+            const runningCosts = appState.data.costs
+                .filter(cost => cost.type === 'running')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+            const totalRevenue = appState.data.sales.reduce((sum, sale) => sum + parseFloat(sale.total_revenue || 0), 0);
+            const netProfit = totalRevenue - runningCosts;
+            const availableEggs = appState.data.eggInventory.available;
+            
+            const summaryData = [
+                ['Metric', 'Value'],
+                ['Total Eggs Collected', totalEggs],
+                ['Available Eggs', availableEggs],
+                ['Total Chickens', totalChickens],
+                ['Running Costs (TZS)', runningCosts],
+                ['Total Revenue (TZS)', totalRevenue],
+                ['Net Profit (TZS)', netProfit]
+            ];
+            
+            const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+            XLSX.utils.book_append_sheet(workbook, summarySheet, 'Dashboard Summary');
+            
+            // Recent egg collections
+            const recentEggCollections = [...appState.data.eggCollections]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 50);
+            
+            const eggData = recentEggCollections.map(collection => [
+                collection.date,
+                collection.row,
+                collection.orientation,
+                collection.partition,
+                collection.quantity,
+                Math.floor(collection.quantity / 30),
+                collection.quantity % 30
+            ]);
+            
+            eggData.unshift(['Date', 'Row', 'Orientation', 'Partition', 'Eggs Collected', 'Trays', 'Remaining Eggs']);
+            const eggSheet = XLSX.utils.aoa_to_sheet(eggData);
+            XLSX.utils.book_append_sheet(workbook, eggSheet, 'Recent Egg Collections');
+        }
+
+        function exportChickenData(workbook) {
+            // Partition data
+            const partitionData = [['Partition', 'Chicken Count']];
+            
+            for (let row = 1; row <= 4; row++) {
+                for (let orientation of ['left', 'right']) {
+                    for (let partition = 1; partition <= 3; partition++) {
+                        const partitionId = `row${row}-${orientation}-partition${partition}`;
+                        const count = appState.data.chickenCounts[partitionId] || 0;
+                        partitionData.push([`Row ${row}, ${orientation}, P${partition}`, count]);
+                    }
+                }
+            }
+            
+            const partitionSheet = XLSX.utils.aoa_to_sheet(partitionData);
+            XLSX.utils.book_append_sheet(workbook, partitionSheet, 'Partition Counts');
+            
+            // Weekly counts
+            const weeklyCountsData = [['Date', 'Total Count', 'Notes']];
+            
+            appState.data.weeklyChickenCounts.forEach(count => {
+                weeklyCountsData.push([count.date, count.total_count, count.notes || '']);
+            });
+            
+            const weeklySheet = XLSX.utils.aoa_to_sheet(weeklyCountsData);
+            XLSX.utils.book_append_sheet(workbook, weeklySheet, 'Weekly Counts');
+            
+            // Mortality records
+            const mortalityData = [['Date', 'Partition', 'Death Count', 'Previous Count', 'Current Count']];
+            
+            appState.data.autoMortalityRecords.forEach(record => {
+                mortalityData.push([
+                    record.date,
+                    record.partition_id,
+                    record.death_count,
+                    record.previous_count,
+                    record.current_count
+                ]);
+            });
+            
+            const mortalitySheet = XLSX.utils.aoa_to_sheet(mortalityData);
+            XLSX.utils.book_append_sheet(workbook, mortalitySheet, 'Mortality Records');
+        }
+
+        function exportEggData(workbook) {
+            const eggData = [['Date', 'Row', 'Orientation', 'Partition', 'Eggs Collected', 'Trays', 'Remaining Eggs', 'Collection Method']];
+            
+            appState.data.eggCollections.forEach(collection => {
+                const trays = Math.floor(collection.quantity / 30);
+                const remainingEggs = collection.quantity % 30;
+                
+                eggData.push([
+                    collection.date,
+                    collection.row,
+                    collection.orientation,
+                    collection.partition,
+                    collection.quantity,
+                    trays,
+                    remainingEggs,
+                    collection.collection_method || 'individual'
+                ]);
+            });
+            
+            const eggSheet = XLSX.utils.aoa_to_sheet(eggData);
+            XLSX.utils.book_append_sheet(workbook, eggSheet, 'Egg Collections');
+            
+            // Add inventory summary
+            const inventoryData = [
+                ['Inventory Summary'],
+                ['Total Eggs Collected', appState.data.eggCollections.reduce((sum, c) => sum + parseInt(c.quantity || 0), 0)],
+                ['Eggs Sold', appState.data.eggInventory.sold],
+                ['Available Eggs', appState.data.eggInventory.available]
+            ];
+            
+            const inventorySheet = XLSX.utils.aoa_to_sheet(inventoryData);
+            XLSX.utils.book_append_sheet(workbook, inventorySheet, 'Egg Inventory');
+        }
+
+        function exportStockData(workbook) {
+            const stockData = [['Item', 'Batch ID', 'Quantity', 'Unit Cost (TZS)', 'Total Cost (TZS)', 'Date']];
+            
+            appState.data.stock.forEach(item => {
+                stockData.push([
+                    item.item,
+                    item.batch_id,
+                    item.quantity,
+                    item.unit_cost,
+                    item.total_cost,
+                    item.date
+                ]);
+            });
+            
+            const stockSheet = XLSX.utils.aoa_to_sheet(stockData);
+            XLSX.utils.book_append_sheet(workbook, stockSheet, 'Stock Items');
+        }
+
+        function exportSalesData(workbook) {
+            const salesData = [['Date', 'Item', 'Quantity', 'Unit Price (TZS)', 'Total Revenue (TZS)']];
+            
+            appState.data.sales.forEach(sale => {
+                salesData.push([
+                    sale.date,
+                    sale.item,
+                    sale.quantity,
+                    sale.unit_price,
+                    sale.total_revenue
+                ]);
+            });
+            
+            const salesSheet = XLSX.utils.aoa_to_sheet(salesData);
+            XLSX.utils.book_append_sheet(workbook, salesSheet, 'Sales');
+        }
+
+        function exportCostsData(workbook) {
+            const costsData = [['Category', 'Description', 'Amount (TZS)', 'Type', 'Date']];
+            
+            appState.data.costs.forEach(cost => {
+                costsData.push([
+                    cost.category,
+                    cost.description || '',
+                    cost.amount,
+                    cost.type,
+                    cost.date
+                ]);
+            });
+            
+            const costsSheet = XLSX.utils.aoa_to_sheet(costsData);
+            XLSX.utils.book_append_sheet(workbook, costsSheet, 'Costs');
+        }
+
+        function exportVaccinationsData(workbook) {
+            const vaccinationsData = [['Vaccine Type', 'Date', 'Batch/Flock', 'Dosage', 'Method', 'Notes']];
+            
+            appState.data.vaccinations.forEach(vaccination => {
+                vaccinationsData.push([
+                    vaccination.vaccine_type,
+                    vaccination.date,
+                    vaccination.batch_flock,
+                    vaccination.dosage,
+                    vaccination.admin_method,
+                    vaccination.notes || ''
+                ]);
+            });
+            
+            const vaccinationsSheet = XLSX.utils.aoa_to_sheet(vaccinationsData);
+            XLSX.utils.book_append_sheet(workbook, vaccinationsSheet, 'Vaccinations');
+        }
+
+        // ========== PDF EXPORT FUNCTIONALITY ==========
+        function generatePDFReport(reportType) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Set initial coordinates
+            let yPosition = 20;
+            
+            // Add header with colors
+            doc.setFillColor(41, 128, 185);
+            doc.rect(0, 0, 220, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Poultry Farm Management System', 105, 15, { align: 'center' });
+            
+            // Report title
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(16);
+            yPosition = 45;
+            
+            let reportTitle = '';
+            switch(reportType) {
+                case 'egg_production':
+                    reportTitle = 'Egg Production Report';
+                    generateEggProductionPDF(doc, yPosition);
+                    break;
+                case 'stock':
+                    reportTitle = 'Stock Report';
+                    generateStockPDF(doc, yPosition);
+                    break;
+                case 'costs':
+                    reportTitle = 'Cost Report';
+                    generateCostsPDF(doc, yPosition);
+                    break;
+                case 'vaccinations':
+                    reportTitle = 'Vaccination Report';
+                    generateVaccinationsPDF(doc, yPosition);
+                    break;
+                case 'profit_loss':
+                    reportTitle = 'Profit & Loss Report';
+                    generateProfitLossPDF(doc, yPosition);
+                    break;
+            }
+            
+            doc.text(reportTitle, 105, yPosition, { align: 'center' });
+            yPosition += 10;
+            
+            // Add generation date
+            doc.setFontSize(10);
+            doc.setTextColor(100, 100, 100);
+            doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 105, yPosition, { align: 'center' });
+            
+            showNotification(`${reportTitle} PDF generated successfully!`, 'success');
+        }
+
+        function generateEggProductionPDF(doc, yPosition) {
+            yPosition += 20;
+            
+            // Summary section
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Production Summary', 20, yPosition);
+            yPosition += 10;
+            
+            const totalEggs = appState.data.eggCollections.reduce((sum, collection) => sum + parseInt(collection.quantity || 0), 0);
+            const availableEggs = appState.data.eggInventory.available;
+            const soldEggs = appState.data.eggInventory.sold;
+            const totalCollections = appState.data.eggCollections.length;
+            
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            doc.text(`Total Eggs Collected: ${totalEggs}`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Eggs Sold: ${soldEggs}`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Available Eggs: ${availableEggs}`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Total Collection Records: ${totalCollections}`, 25, yPosition);
+            yPosition += 15;
+            
+            // Recent collections table
+            if (appState.data.eggCollections.length > 0) {
+                doc.setFont('helvetica', 'bold');
+                doc.text('Recent Egg Collections', 20, yPosition);
+                yPosition += 10;
+                
+                const tableData = appState.data.eggCollections
+                    .sort((a, b) => new Date(b.date) - new Date(a.date))
+                    .slice(0, 15)
+                    .map(collection => [
+                        collection.date,
+                        `Row ${collection.row}`,
+                        collection.orientation,
+                        `P${collection.partition}`,
+                        collection.quantity.toString(),
+                        `${Math.floor(collection.quantity / 30)} tray${Math.floor(collection.quantity / 30) > 1 ? 's' : ''}${collection.quantity % 30 > 0 ? ` + ${collection.quantity % 30} eggs` : ''}`
+                    ]);
+                
+                doc.autoTable({
+                    startY: yPosition,
+                    head: [['Date', 'Row', 'Orientation', 'Partition', 'Eggs', 'Trays']],
+                    body: tableData,
+                    headStyles: {
+                        fillColor: [41, 128, 185],
+                        textColor: 255,
+                        fontStyle: 'bold'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [240, 240, 240]
+                    },
+                    margin: { left: 20, right: 20 }
+                });
+            }
+            
+            doc.save('Egg_Production_Report.pdf');
+        }
+
+        function generateStockPDF(doc, yPosition) {
+            yPosition += 20;
+            
+            // Summary section
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Stock Summary', 20, yPosition);
+            yPosition += 10;
+            
+            const stockItems = {};
+            let totalStockValue = 0;
+            
+            appState.data.stock.forEach(item => {
+                if (!stockItems[item.item]) {
+                    stockItems[item.item] = 0;
+                }
+                stockItems[item.item] += parseInt(item.quantity || 0);
+                totalStockValue += parseFloat(item.total_cost || 0);
+            });
+            
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            doc.text(`Total Stock Items: ${Object.keys(stockItems).length}`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Total Stock Value: ${totalStockValue.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 15;
+            
+            // Stock items table
+            if (appState.data.stock.length > 0) {
+                doc.setFont('helvetica', 'bold');
+                doc.text('Current Stock Levels', 20, yPosition);
+                yPosition += 10;
+                
+                const tableData = Object.keys(stockItems).map(item => [
+                    item,
+                    stockItems[item].toString(),
+                    `${Math.round(stockItems[item] / Object.values(stockItems).reduce((a, b) => a + b, 0) * 100)}%`
+                ]);
+                
+                doc.autoTable({
+                    startY: yPosition,
+                    head: [['Item', 'Quantity', 'Percentage']],
+                    body: tableData,
+                    headStyles: {
+                        fillColor: [46, 125, 50],
+                        textColor: 255,
+                        fontStyle: 'bold'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [232, 245, 233]
+                    },
+                    margin: { left: 20, right: 20 }
+                });
+            }
+            
+            doc.save('Stock_Report.pdf');
+        }
+
+        function generateCostsPDF(doc, yPosition) {
+            yPosition += 20;
+            
+            // Summary section
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Cost Analysis', 20, yPosition);
+            yPosition += 10;
+            
+            const costsByCategory = {};
+            const costsByType = { running: 0, capital: 0 };
+            let totalCosts = 0;
+            
+            appState.data.costs.forEach(cost => {
+                if (!costsByCategory[cost.category]) {
+                    costsByCategory[cost.category] = 0;
+                }
+                costsByCategory[cost.category] += parseFloat(cost.amount || 0);
+                costsByType[cost.type] += parseFloat(cost.amount || 0);
+                totalCosts += parseFloat(cost.amount || 0);
+            });
+            
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            doc.text(`Total Costs: ${totalCosts.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Running Costs: ${costsByType.running.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Capital Costs: ${costsByType.capital.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 15;
+            
+            // Costs by category table
+            if (Object.keys(costsByCategory).length > 0) {
+                doc.setFont('helvetica', 'bold');
+                doc.text('Costs by Category', 20, yPosition);
+                yPosition += 10;
+                
+                const tableData = Object.keys(costsByCategory).map(category => [
+                    category.charAt(0).toUpperCase() + category.slice(1),
+                    costsByCategory[category].toLocaleString() + ' TZS',
+                    `${Math.round(costsByCategory[category] / totalCosts * 100)}%`
+                ]);
+                
+                doc.autoTable({
+                    startY: yPosition,
+                    head: [['Category', 'Amount', 'Percentage']],
+                    body: tableData,
+                    headStyles: {
+                        fillColor: [198, 40, 40],
+                        textColor: 255,
+                        fontStyle: 'bold'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [254, 242, 242]
+                    },
+                    margin: { left: 20, right: 20 }
+                });
+            }
+            
+            doc.save('Cost_Report.pdf');
+        }
+
+        function generateVaccinationsPDF(doc, yPosition) {
+            yPosition += 20;
+            
+            // Summary section
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Vaccination Summary', 20, yPosition);
+            yPosition += 10;
+            
+            const totalVaccinations = appState.data.vaccinations.length;
+            const uniqueVaccines = [...new Set(appState.data.vaccinations.map(v => v.vaccine_type))];
+            
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            doc.text(`Total Vaccination Records: ${totalVaccinations}`, 25, yPosition);
+            yPosition += 8;
+            doc.text(`Unique Vaccine Types: ${uniqueVaccines.length}`, 25, yPosition);
+            yPosition += 15;
+            
+            // Vaccinations table
+            if (appState.data.vaccinations.length > 0) {
+                doc.setFont('helvetica', 'bold');
+                doc.text('Vaccination History', 20, yPosition);
+                yPosition += 10;
+                
+                const tableData = appState.data.vaccinations
+                    .sort((a, b) => new Date(b.date) - new Date(a.date))
+                    .slice(0, 15)
+                    .map(vaccination => [
+                        vaccination.date,
+                        vaccination.vaccine_type,
+                        vaccination.batch_flock,
+                        vaccination.dosage,
+                        vaccination.admin_method
+                    ]);
+                
+                doc.autoTable({
+                    startY: yPosition,
+                    head: [['Date', 'Vaccine Type', 'Batch/Flock', 'Dosage', 'Method']],
+                    body: tableData,
+                    headStyles: {
+                        fillColor: [123, 36, 28],
+                        textColor: 255,
+                        fontStyle: 'bold'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [254, 243, 199]
+                    },
+                    margin: { left: 20, right: 20 }
+                });
+            }
+            
+            doc.save('Vaccination_Report.pdf');
+        }
+
+        function generateProfitLossPDF(doc, yPosition) {
+            yPosition += 20;
+            
+            // Financial summary
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Financial Overview', 20, yPosition);
+            yPosition += 10;
+            
+            const totalRevenue = appState.data.sales.reduce((sum, sale) => sum + parseFloat(sale.total_revenue || 0), 0);
+            const runningCosts = appState.data.costs
+                .filter(cost => cost.type === 'running')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+            const capitalCosts = appState.data.costs
+                .filter(cost => cost.type === 'capital')
+                .reduce((sum, cost) => sum + parseFloat(cost.amount || 0), 0);
+            const netProfit = totalRevenue - runningCosts;
+            const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue * 100) : 0;
+            
+            // Financial metrics
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(12);
+            
+            // Revenue (Green)
+            doc.setTextColor(34, 139, 34);
+            doc.text(`Total Revenue: ${totalRevenue.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 8;
+            
+            // Running Costs (Orange)
+            doc.setTextColor(255, 140, 0);
+            doc.text(`Running Costs: ${runningCosts.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 8;
+            
+            // Capital Costs (Blue)
+            doc.setTextColor(30, 144, 255);
+            doc.text(`Capital Costs: ${capitalCosts.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 8;
+            
+            // Net Profit (Green if positive, Red if negative)
+            doc.setTextColor(netProfit >= 0 ? [34, 139, 34] : [220, 53, 69]);
+            doc.text(`Net Profit: ${netProfit.toLocaleString()} TZS`, 25, yPosition);
+            yPosition += 8;
+            
+            // Profit Margin
+            doc.setTextColor(100, 100, 100);
+            doc.text(`Profit Margin: ${profitMargin.toFixed(2)}%`, 25, yPosition);
+            yPosition += 15;
+            
+            // Financial breakdown table
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(0, 0, 0);
+            doc.text('Financial Breakdown', 20, yPosition);
+            yPosition += 10;
+            
+            const financialData = [
+                ['Revenue', totalRevenue.toLocaleString() + ' TZS', '100%'],
+                ['Running Costs', runningCosts.toLocaleString() + ' TZS', `${Math.round(runningCosts / totalRevenue * 100)}%`],
+                ['Capital Costs', capitalCosts.toLocaleString() + ' TZS', `${Math.round(capitalCosts / totalRevenue * 100)}%`],
+                ['Net Profit', netProfit.toLocaleString() + ' TZS', `${profitMargin.toFixed(2)}%`]
+            ];
+            
+            doc.autoTable({
+                startY: yPosition,
+                head: [['Category', 'Amount', 'Percentage']],
+                body: financialData,
+                headStyles: {
+                    fillColor: [75, 0, 130],
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                alternateRowStyles: {
+                    fillColor: [248, 249, 250]
+                },
+                margin: { left: 20, right: 20 },
+                didDrawCell: function(data) {
+                    if (data.section === 'body' && data.row.index === 3) {
+                        doc.setTextColor(netProfit >= 0 ? [34, 139, 34] : [220, 53, 69]);
+                    }
+                }
+            });
+            
+            // Add a simple chart visualization
+            yPosition = doc.lastAutoTable.finalY + 15;
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(0, 0, 0);
+            doc.text('Financial Distribution', 20, yPosition);
+            
+            // Simple bar chart representation
+            const maxValue = Math.max(totalRevenue, runningCosts, capitalCosts);
+            const barWidth = 150;
+            
+            yPosition += 10;
+            
+            // Revenue bar (Green)
+            const revenueWidth = (totalRevenue / maxValue) * barWidth;
+            doc.setFillColor(34, 139, 34);
+            doc.rect(25, yPosition, revenueWidth, 8, 'F');
+            doc.setTextColor(0, 0, 0);
+            doc.text('Revenue', 25, yPosition - 3);
+            
+            yPosition += 15;
+            
+            // Running Costs bar (Orange)
+            const runningCostsWidth = (runningCosts / maxValue) * barWidth;
+            doc.setFillColor(255, 140, 0);
+            doc.rect(25, yPosition, runningCostsWidth, 8, 'F');
+            doc.text('Running Costs', 25, yPosition - 3);
+            
+            yPosition += 15;
+            
+            // Capital Costs bar (Blue)
+            const capitalCostsWidth = (capitalCosts / maxValue) * barWidth;
+            doc.setFillColor(30, 144, 255);
+            doc.rect(25, yPosition, capitalCostsWidth, 8, 'F');
+            doc.text('Capital Costs', 25, yPosition - 3);
+            
+            doc.save('Profit_Loss_Report.pdf');
+        }
+
+        // ========== UTILITY FUNCTIONS ==========
+        function getLastNDays(n) {
+            const days = [];
+            for (let i = n - 1; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                days.push(date.toISOString().split('T')[0]);
+            }
+            return days;
+        }
+
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('auto-count-date').value = today;
+            document.getElementById('egg-date').value = today;
+            document.getElementById('stock-date').value = today;
+            document.getElementById('sale-date').value = today;
+            document.getElementById('cost-date').value = today;
+            document.getElementById('vaccine-date').value = today;
+        }
+
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            notification.className = `${colors[type]} text-white p-4 rounded-lg shadow-lg mb-4 max-w-md animate-slide-in`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${type === 'success' ? 'M5 13l4 4L19 7' : type === 'error' ? 'M6 18L18 6M6 6l12 12' : 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'}"></path>
+                    </svg>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
